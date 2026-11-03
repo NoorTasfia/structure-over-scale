@@ -1,8 +1,13 @@
 # Structure over Scale
 
 **Can code-graph navigation tools make up for smaller and quantized Gemma 4 coding agents?**
-Entry for the [Gemma 4 Developer Agent Paper Track](https://www.kaggle.com/competitions/gemma-4-developer-agent-paper).
-Deadline: **2026-11-12 23:59 UTC** (5:29 AM IST, Nov 13). Max 3,000 words.
+One repo, two deliverables:
+
+1. **[Paper Track](https://www.kaggle.com/competitions/gemma-4-developer-agent-paper)** — this study.
+   Deadline: **2026-11-12 23:59 UTC** (5:29 AM IST, Nov 13). Max 3,000 words.
+2. **[Main competition](https://www.kaggle.com/competitions/gemma-4-developer-agent)** — an offline
+   bug-fixing agent whose design (model size + toolset) is chosen by the paper's results.
+   Entry/rules-acceptance gate: **Nov 25**. Final submission: **Dec 2, 23:59 UTC**.
 
 ## Research questions
 - **RQ1:** Do graph tools (definition, references, callees, outline) improve bug localization over grep/read?
@@ -59,6 +64,34 @@ Kaggle T4×2 notebooks remain as backup if the lab PC is busy; same commands, Li
 | Nov 9 | Figures, statistics (paired bootstrap per instance), failure taxonomy |
 | Nov 10–11 | Write the paper |
 | Nov 12 | Polish and submit |
+
+## Main track: the agent the paper justifies
+
+The main competition scores a packaged agent SWE-bench-style on ~120 hidden Python bug-fix
+tasks (pass = validation tests pass after the patch). Details below are from a competitor's
+starter writeup and **must be re-verified against the official rules page before building**:
+
+- **Package:** `submission.zip` ≤ 3 GiB, `agent.yaml` at the zip root (ADK agent config),
+  built by a Kaggle notebook; no symlinks or `../` paths; 1 submission per day.
+- **Model:** exactly one of the QAT `w4a16` builds — 31B / 12B / **E4B / E2B** (one base model
+  for all sub-agents; separate LoRA adapters allowed). A **$10k Small Model Bonus** goes to the
+  highest-ranked E2B/E4B entry that is one of the team's two final submissions.
+- **Environment:** Kaggle L4×4 (96 GB), vLLM at 32k context, **no internet**, 12 h total budget.
+- **Dev set:** 129 public tasks from fastapi / rich / requests / httpx.
+
+How this repo feeds it: the localization stage reuses `gemma_nav.tools` (the winning toolset
+from RQ1/RQ2), and the paper's size/precision result picks the base model — the plan is an
+**E2B or E4B entry targeting the Small Model Bonus**, extended with a patch-propose → run-tests
+→ repair loop. The paper cites the agent; the agent cites the paper. Both stay in this repo
+(main-track code under `agent/`, to be added after the paper freeze).
+
+| Dates | Main-track work |
+|---|---|
+| by Nov 13 | Accept main-track rules on Kaggle (both teammates); verify the spec above against the official rules |
+| Nov 13–19 | ADK `agent.yaml` + patch-and-test loop around the winning toolset; dev-set runs on Kaggle L4×4 |
+| Nov 20–25 | First `submission.zip` early (1/day limit — start before the Nov 25 gate, not on it) |
+| Nov 26–Dec 1 | Iterate on the public split; pick the two finals, one E2B/E4B for the bonus |
+| Dec 2 | Final submissions |
 
 ## Paper outline (~3,000 words)
 1. Introduction (350): coding agents on everyday hardware; structure vs. scale; contributions
