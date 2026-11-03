@@ -19,7 +19,9 @@ def load_tasks(n, seed=0):
 
 
 def _git(*args):
-    subprocess.run(["git", *map(str, args)], check=True, capture_output=True)
+    out = subprocess.run(["git", *map(str, args)], capture_output=True, text=True)
+    if out.returncode != 0:
+        raise RuntimeError(f"git {' '.join(map(str, args))} failed: {out.stderr.strip()[:500]}")
 
 
 def checkout(task, cache_dir):

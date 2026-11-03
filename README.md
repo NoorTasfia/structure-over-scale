@@ -14,48 +14,49 @@ Deadline: **2026-11-12 23:59 UTC** (5:29 AM IST, Nov 13). Max 3,000 words.
 | Factor | Levels |
 |---|---|
 | Tools | **A** list_dir/read_file/grep · **B** A + outline/find_definition/find_references/callees · **C** A + issue-ranked repo map in the prompt |
-| Small model | F16, Q8_0, Q4_K_M (GGUF, same llama.cpp engine for all) |
-| Large model | Largest Gemma 4 that fits on 2×T4 at Q4_K_M (ceiling reference) |
+| Precision axis | gemma-4-**E2B**-it at BF16 / Q8_0 / Q4_0 (only size whose BF16 fits in 12 GB) |
+| Size axis | **E2B / E4B / 12B**-it, all at Q4_0 |
 | Tasks | 60 random SWE-bench Lite instances (seed 0), localization only |
 
-That is 4 model/precision labels × 3 toolsets × 60 = **720 episodes**. Metrics: `file_acc1`, `file_hit5`,
+Models are the official `ggml-org/gemma-4-*-it-GGUF` builds. That is 5 distinct labels
+(`e2b-bf16`, `e2b-q8`, `e2b-q4`, `e4b-q4`, `12b-q4`) × 3 toolsets × 60 = **900 episodes**.
+Metrics: `file_acc1`, `file_hit5`,
 `file_all5`, `func_hit5`, submit rate, invalid tool calls per episode, turns, tokens, seconds.
 Gold labels are the files and enclosing functions touched by each instance's reference patch.
 
-Hero figure: x = model/precision (large-Q4 → small-F16 → small-Q4), y = `file_hit5`, one line per toolset.
+Hero figure: x = model/precision (12b-q4 → e2b-bf16 → e2b-q4), y = `file_hit5`, one line per toolset.
 
-## Compute: Kaggle only
-Every run happens in Kaggle notebooks (GPU T4×2, Internet **on**, which needs a phone-verified account).
-Each account gets about 30 GPU-hours a week, and each team member runs their own cells.
-Sessions stop after 12 hours, but `run.py` resumes where it left off.
+## Compute: MAIM lab PC (primary), Kaggle (overflow)
+Lab PC: RTX 4070 12 GB, 64 GB RAM, Windows.
+Repo at `D:\structure-over-scale` (venv in `.venv`), llama.cpp CUDA build in `D:\llama\bin`,
+GGUFs in `D:\models`. All five labels fit entirely in VRAM.
 
-```bash
-git clone <this repo> && cd <repo> && pip install -r requirements.txt pytest && python -m pytest tests
-# Serve a GGUF with an OpenAI-compatible endpoint (check that this llama.cpp build supports Gemma 4):
-pip install "llama-cpp-python[server]" --extra-index-url https://abetlen.github.io/llama-cpp-python/whl/cu124
-nohup python -m llama_cpp.server --model /kaggle/input/<gguf> --n_gpu_layers -1 --n_ctx 16384 --port 8000 > server.log 2>&1 &
-python run.py --label small-q4 --toolset A --n 60
-python run.py --label small-q4 --toolset B --n 60
-python run.py --label small-q4 --toolset C --n 60
-python summarize.py
+```powershell
+# serve (one model at a time); --jinja applies Gemma 4's chat template from the GGUF
+D:\llama\bin\llama-server.exe -m D:\models\gemma-4-E4B-it-Q4_0.gguf --n-gpu-layers 99 -c 16384 --port 8000 --jinja
+# run (second shell)
+cd D:\structure-over-scale
+.venv\Scripts\python run.py --label e4b-q4 --toolset B --n 60
+.venv\Scripts\python summarize.py
 ```
-Copy `runs/*.jsonl` to a Kaggle dataset or download them before the session ends.
+`run.py` is resumable, so crashes and reboots only cost the in-flight episode.
+Kaggle T4×2 notebooks remain as backup if the lab PC is busy; same commands, Linux paths.
 
 ## Team split
 | | You | Teammate |
 |---|---|---|
-| Build | Harness, tools and prompts (this repo) | Kaggle serving notebook, GGUF downloads, checking Gemma 4 support |
-| Run | small-F16, small-Q8 | small-Q4, large-Q4 |
+| Build | Harness, tools and prompts (this repo) | Kaggle backup notebook; spot-check gold labels on 10 instances |
+| Run | Lab PC queue: precision axis (e2b-bf16/q8/q4) | Lab PC queue: size axis (e4b-q4, 12b-q4); Kaggle overflow |
 | Write | Method, results, RQ2 analysis | Related work, setup, failure taxonomy (label about 50 trajectories) |
 
 ## Schedule
 | Dates | Work |
 |---|---|
-| Oct 30–31 | Pass the offline tests on Kaggle; get the server running; 5-task smoke run |
-| Nov 1–2 | Pilot 10 tasks × all cells; fix parsing and timeouts; **freeze prompts**; time-per-episode estimate (cut n if needed) |
-| Nov 3–6 | Main runs (both accounts in parallel) |
-| Nov 7 | Re-run failures caused by infrastructure; optional extra seed for the small-Q4 cells |
-| Nov 8–9 | Figures, statistics (paired bootstrap per instance), failure taxonomy |
+| Nov 2 | Lab PC set up (done: tests pass); server running; 5-task smoke run |
+| Nov 3 | Pilot 10 tasks × all cells; fix parsing and timeouts; **freeze prompts**; time-per-episode estimate (cut n if needed) |
+| Nov 4–7 | Main runs, queued one model at a time on the lab PC |
+| Nov 8 | Re-run failures caused by infrastructure; optional extra seed for the e2b-q4 cells |
+| Nov 9 | Figures, statistics (paired bootstrap per instance), failure taxonomy |
 | Nov 10–11 | Write the paper |
 | Nov 12 | Polish and submit |
 
