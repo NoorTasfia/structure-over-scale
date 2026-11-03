@@ -47,7 +47,7 @@ class Workspace:
     def grep(self, pattern, path="."):
         out = subprocess.run(
             ["git", "-C", str(self.root), "grep", "-n", "-I", "-E", pattern, "--", path],
-            capture_output=True, text=True,
+            capture_output=True, encoding="utf-8", errors="replace",  # not text=True: that is cp1252 on Windows
         )
         if out.returncode == 1:
             return "no matches"

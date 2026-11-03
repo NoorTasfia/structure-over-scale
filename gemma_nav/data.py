@@ -19,7 +19,8 @@ def load_tasks(n, seed=0):
 
 
 def _git(*args):
-    out = subprocess.run(["git", *map(str, args)], capture_output=True, text=True)
+    out = subprocess.run(["git", *map(str, args)], capture_output=True,
+                         encoding="utf-8", errors="replace")
     if out.returncode != 0:
         raise RuntimeError(f"git {' '.join(map(str, args))} failed: {out.stderr.strip()[:500]}")
 
