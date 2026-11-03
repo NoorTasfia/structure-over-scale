@@ -10,6 +10,7 @@ import openai
 from .tools import TOOL_DOCS, TOOLSETS
 
 MAX_OBS_CHARS = 4000
+KEEP_FULL_OBSERVATIONS = 3  # older observations are elided from the API view
 
 SYSTEM = """You are a software engineer localizing a bug in a Python repository.
 Find the files and functions that must be edited to resolve the issue. You cannot edit code.
@@ -37,6 +38,20 @@ def parse_call(text):
     return None
 
 
+def api_view(messages):
+    """Bound prompt growth: keep system + issue + all assistant turns, but elide
+    every observation except the last KEEP_FULL_OBSERVATIONS. The stored
+    trajectory keeps the full text; only what is sent to the model shrinks."""
+    obs_idx = [i for i, m in enumerate(messages[2:], 2)
+               if m["role"] == "user" and i > 2][: -KEEP_FULL_OBSERVATIONS or None]
+    elide = set(obs_idx)
+    return [
+        {"role": m["role"], "content": "Observation: [elided to save context]"}
+        if i in elide else m
+        for i, m in enumerate(messages)
+    ]
+
+
 def run_episode(client, model, ws, issue, toolset, max_turns=20):
     names = TOOLSETS[toolset]
     repo_map = ""
@@ -53,7 +68,8 @@ def run_episode(client, model, ws, issue, toolset, max_turns=20):
 
     for _ in range(max_turns):
         try:
-            resp = client.chat.completions.create(model=model, messages=messages, temperature=0, max_tokens=1024)
+            resp = client.chat.completions.create(model=model, messages=api_view(messages),
+                                                  temperature=0, max_tokens=1024)
         except openai.BadRequestError as e:
             result["end"] = f"bad_request: {str(e)[:200]}"
             break

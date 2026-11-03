@@ -5,7 +5,7 @@ param(
     [int]$Port = 8000,
     [string]$Bin = "D:\llama\bin\llama-server.exe",
     [string]$ModelDir = "D:\models",
-    [int]$Ctx = 16384
+    [int]$Ctx = 32768
 )
 $ErrorActionPreference = "Stop"
 $gguf = Join-Path $ModelDir $Model

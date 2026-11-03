@@ -66,3 +66,20 @@ def test_workspace_tools(tmp_path):
     assert "def helper" in ws.outline("pkg/mod.py")
     assert "pkg/mod.py" in ws.repo_map("helper is broken in mod")
     assert "pkg/mod.py:6" in ws.find_definition("helper")
+
+
+def test_api_view_elides_old_observations():
+    from gemma_nav.agent import api_view
+    msgs = [{"role": "system", "content": "s"}, {"role": "user", "content": "issue"}]
+    for i in range(6):
+        msgs.append({"role": "assistant", "content": f"a{i}"})
+        msgs.append({"role": "user", "content": f"Observation:\nobs{i}"})
+    v = api_view(msgs)
+    assert len(v) == len(msgs)
+    assert v[1]["content"] == "issue"                      # issue kept
+    assert all(f"a{i}" in v[2 + 2 * i]["content"] for i in range(6))  # assistant turns kept
+    assert "elided" in v[3]["content"] and "obs0" not in v[3]["content"]
+    assert v[-1]["content"].endswith("obs5")               # last 3 observations kept
+    assert v[-3]["content"].endswith("obs4")
+    assert v[-5]["content"].endswith("obs3")
+    assert "elided" in v[-7]["content"]
