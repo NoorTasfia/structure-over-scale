@@ -76,9 +76,20 @@ def _json_call(raw):
             call = json.loads(raw + "}" * missing)
         except json.JSONDecodeError:
             return None
-    if isinstance(call, dict) and isinstance(call.get("tool"), str) and isinstance(call.get("args", {}), dict):
-        return call["tool"], call.get("args", {})
-    return None
+    if not (isinstance(call, dict) and isinstance(call.get("tool"), str)):
+        return None
+    args = call.get("args")
+    if not isinstance(args, dict):
+        # Flattened form: {"tool": "submit", "files": [...]} — args at the top level.
+        args = {k: v for k, v in call.items() if k not in ("tool", "args")}
+    name = call["tool"]
+    if "(" in name:
+        # Fused form: {"tool": "grep(pattern=..., path=...)"} — a Python call in the tool field.
+        pycall = _parse_pycall(name)
+        if pycall is None:
+            return None
+        return pycall[0], {**pycall[1], **args}
+    return name, args
 
 
 def parse_call(text):

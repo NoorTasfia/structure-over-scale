@@ -95,6 +95,18 @@ def test_parse_call_gemma_native_syntax():
     assert parse_call('<|tool_call>call:grep(re.compile("x"))') is None  # non-literal arg
 
 
+def test_parse_call_flattened_and_fused_json():
+    # exact shapes observed in E2B-Q8/BF16 trajectories: args hoisted to the top level...
+    txt = '```json\n{"tool": "submit", "files": ["a.py"], "functions": ["a.py::A.f"]}\n```'
+    assert parse_call(txt) == ("submit", {"files": ["a.py"], "functions": ["a.py::A.f"]})
+    # ...and a Python-style call fused into the tool field (common in E2B-Q4 too)
+    txt2 = '```json\n{"tool": "grep(pattern=\\"foo\\", path=\\"src\\")"}\n```'
+    assert parse_call(txt2) == ("grep", {"pattern": "foo", "path": "src"})
+    assert parse_call('```json\n{"tool": "list_dir(path=\\"\\")"}\n```') == ("list_dir", {"path": ""})
+    # fused call with non-literal args stays invalid
+    assert parse_call('```json\n{"tool": "grep(re.compile(1))"}\n```') is None
+
+
 def test_parse_call_salvages_unbalanced_json():
     txt = '```json\n{"tool": "submit", "args": {"files": ["a.py"], "functions": ["A.f"]}\n```'
     assert parse_call(txt) == ("submit", {"files": ["a.py"], "functions": ["A.f"]})
