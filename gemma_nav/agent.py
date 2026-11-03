@@ -1,5 +1,10 @@
 """Prompted-JSON tool loop. The same protocol is used for every model/precision so tool-call
-validity is comparable across conditions (it is an RQ3 measurement, not something to hide)."""
+validity is comparable across conditions (it is an RQ3 measurement, not something to hide).
+
+Gemma 4 often falls back to its native call syntax, `<|tool_call>call:name(arg=...)`,
+despite the JSON instructions. parse_call accepts both: refusing the model's native
+format would measure our protocol choice, not the model."""
+import ast
 import json
 import re
 import time
@@ -8,6 +13,15 @@ from collections import Counter
 import openai
 
 from .tools import TOOL_DOCS, TOOLSETS
+
+TOOL_PARAM_ORDER = {
+    "list_dir": ["path"], "read_file": ["path", "start", "end"],
+    "grep": ["pattern", "path"], "outline": ["path"],
+    "find_definition": ["name"], "find_references": ["name"],
+    "callees": ["path", "function"], "submit": ["files", "functions"],
+}
+
+NATIVE_CALL = re.compile(r"<\|tool_call\|?>\s*(?:call:)?\s*(\w+\(.*)", re.S)
 
 MAX_OBS_CHARS = 4000
 KEEP_FULL_OBSERVATIONS = 3  # older observations are elided from the API view
@@ -25,16 +39,61 @@ Tools:
 {repo_map}"""
 
 
+def _parse_pycall(snippet):
+    """Parse `name(arg, kw=...)` with literal arguments; positional args are mapped
+    by the tool's parameter order."""
+    try:
+        node = ast.parse(snippet.strip(), mode="eval").body
+    except SyntaxError:
+        return None
+    if not isinstance(node, ast.Call) or not isinstance(node.func, ast.Name):
+        return None
+    name = node.func.id
+    order = TOOL_PARAM_ORDER.get(name, [])
+    args = {}
+    try:
+        for i, a in enumerate(node.args):
+            if i >= len(order):
+                return None
+            args[order[i]] = ast.literal_eval(a)
+        for kw in node.keywords:
+            if kw.arg is None:
+                return None
+            args[kw.arg] = ast.literal_eval(kw.value)
+    except (ValueError, SyntaxError):
+        return None
+    return name, args
+
+
+def _json_call(raw):
+    try:
+        call = json.loads(raw)
+    except json.JSONDecodeError:
+        missing = raw.count("{") - raw.count("}")
+        if not 0 < missing <= 3:
+            return None
+        try:
+            call = json.loads(raw + "}" * missing)
+        except json.JSONDecodeError:
+            return None
+    if isinstance(call, dict) and isinstance(call.get("tool"), str) and isinstance(call.get("args", {}), dict):
+        return call["tool"], call.get("args", {})
+    return None
+
+
 def parse_call(text):
-    blocks = re.findall(r"```(?:json)?\s*(\{.*?\})\s*```", text, re.S)
+    # Gemma 4 native syntax, last occurrence wins. The call is cut at its line end;
+    # ast then validates the full expression.
+    for m in reversed(NATIVE_CALL.findall(text)):
+        call = _parse_pycall(m.splitlines()[0])
+        if call:
+            return call
+    blocks = re.findall(r"```(?:json)?\s*(\{.*?\})\s*(?:```|$)", text, re.S)
     candidates = blocks or re.findall(r"\{.*\}", text, re.S)
     for raw in reversed(candidates):
-        try:
-            call = json.loads(raw)
-        except json.JSONDecodeError:
-            continue
-        if isinstance(call, dict) and isinstance(call.get("tool"), str) and isinstance(call.get("args", {}), dict):
-            return call["tool"], call.get("args", {})
+        call = _json_call(raw)
+        if call:
+            return call
     return None
 
 
@@ -104,7 +163,29 @@ def run_episode(client, model, ws, issue, toolset, max_turns=20):
                 obs = f"Error: {type(e).__name__}: {e}"
         if len(obs) > MAX_OBS_CHARS:
             obs = obs[:MAX_OBS_CHARS] + "\n... [truncated]"
+        if stats["turns"] == max_turns - 1:
+            obs += "\n\nThis is your LAST turn: you MUST call submit now with your best guess."
         messages.append({"role": "user", "content": f"Observation:\n{obs}"})
+
+    if result["end"] == "max_turns":
+        # Force a final answer so a miss means "navigated wrong", not "never answered".
+        messages.append({"role": "user", "content":
+                         "Out of turns. Reply with ONLY the submit call, using your best guess so far."})
+        try:
+            resp = client.chat.completions.create(model=model, messages=api_view(messages),
+                                                  temperature=0, max_tokens=512)
+            reply = resp.choices[0].message.content or ""
+            messages.append({"role": "assistant", "content": reply})
+            call = parse_call(reply)
+            if call and call[0] == "submit":
+                args = call[1]
+                result = {
+                    "files": [str(f).removeprefix("./") for f in args.get("files", [])][:5],
+                    "functions": [str(f) for f in args.get("functions", [])][:5],
+                    "end": "forced_submit",
+                }
+        except openai.OpenAIError:
+            pass
 
     result["stats"] = dict(stats)
     result["seconds"] = round(time.time() - started, 1)

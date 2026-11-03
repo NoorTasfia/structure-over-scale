@@ -83,3 +83,21 @@ def test_api_view_elides_old_observations():
     assert v[-3]["content"].endswith("obs4")
     assert v[-5]["content"].endswith("obs3")
     assert "elided" in v[-7]["content"]
+
+
+def test_parse_call_gemma_native_syntax():
+    # exact shapes observed in E4B-Q4 trajectories
+    assert parse_call('<|tool_call>call:list_dir(path=".")\n') == ("list_dir", {"path": "."})
+    assert parse_call('thinking first.<|tool_call>call:grep(r"style|library", path="src/")') == \
+        ("grep", {"pattern": "style|library", "path": "src/"})
+    assert parse_call('<|tool_call|>call: read_file("a/b.py", 10, 60)') == \
+        ("read_file", {"path": "a/b.py", "start": 10, "end": 60})
+    assert parse_call('<|tool_call>call:grep(re.compile("x"))') is None  # non-literal arg
+
+
+def test_parse_call_salvages_unbalanced_json():
+    txt = '```json\n{"tool": "submit", "args": {"files": ["a.py"], "functions": ["A.f"]}\n```'
+    assert parse_call(txt) == ("submit", {"files": ["a.py"], "functions": ["A.f"]})
+    # fence never closed (reply truncated at token limit)
+    txt2 = 'ok\n```json\n{"tool": "outline", "args": {"path": "x.py"}}'
+    assert parse_call(txt2) == ("outline", {"path": "x.py"})
