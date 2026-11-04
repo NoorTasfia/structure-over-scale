@@ -67,23 +67,15 @@ Kaggle T4×2 notebooks remain as backup if the lab PC is busy; same commands, Li
 
 ## Main track: the agent the paper justifies
 
-The main competition scores a packaged agent SWE-bench-style on ~120 hidden Python bug-fix
-tasks (pass = validation tests pass after the patch). Details below are from a competitor's
-starter writeup and **must be re-verified against the official rules page before building**:
+The main competition scores a packaged declarative ADK agent SWE-bench-style on ~120 hidden
+Python bug-fix tasks (pass = hidden pytest exits 0 after the patch). The full submission
+contract was verified against the official `swegemma` HARNESS_README — see
+**[agent/README.md](agent/README.md)** for the spec, the design-to-evidence table, the build
+command (`python scripts/build_submission.py agent submission.zip`), and the iteration plan.
 
-- **Package:** `submission.zip` ≤ 3 GiB, `agent.yaml` at the zip root (ADK agent config),
-  built by a Kaggle notebook; no symlinks or `../` paths; 1 submission per day.
-- **Model:** exactly one of the QAT `w4a16` builds — 31B / 12B / **E4B / E2B** (one base model
-  for all sub-agents; separate LoRA adapters allowed). A **$10k Small Model Bonus** goes to the
-  highest-ranked E2B/E4B entry that is one of the team's two final submissions.
-- **Environment:** Kaggle L4×4 (96 GB), vLLM at 32k context, **no internet**, 12 h total budget.
-- **Dev set:** 129 public tasks from fastapi / rich / requests / httpx.
-
-How this repo feeds it: the localization stage reuses `gemma_nav.tools` (the winning toolset
-from RQ1/RQ2), and the paper's size/precision result picks the base model — the plan is an
-**E2B or E4B entry targeting the Small Model Bonus**, extended with a patch-propose → run-tests
-→ repair loop. The paper cites the agent; the agent cites the paper. Both stay in this repo
-(main-track code under `agent/`, to be added after the paper freeze).
+The paper picked the design: **`gemma-4-e4b-it`** (Small Model Bonus) with the harness's
+code-graph tools on, no repo map, and thinking capped at 2,048 tokens so a tool call always
+fits in the reply (the 12B failure mode). The paper cites the agent; the agent cites the paper.
 
 | Dates | Main-track work |
 |---|---|
