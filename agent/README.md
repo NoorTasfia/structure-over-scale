@@ -36,6 +36,48 @@ HARNESS_README (mirrored in several competitor repos; local copy was read in ful
   hermetically); `submit_patch()` and `get_status()` are free; 3 consecutive no-tool-call
   turns end the session.
 
+## Dev-set intel (from `tasks.jsonl` + the official starter kit, 2026-11-05)
+
+Measured on the 129 public dev tasks (fastapi 67, rich 48, requests 13, httpx 1); the
+prompt (v1.1) encodes each point:
+
+- Only **10/129** problem statements name the gold file — localization dominates, which
+  is exactly the regime where the paper showed graph tools pay off.
+- **91/129** gold patches touch a single file; median added text is ~344 chars
+  (p90 ≈ 3.7k) — "smallest correct change" is the right target.
+- **11 tasks create a new source file** (tasks are mined from real PRs, so some are
+  small features, not bugs) → prompt now covers `write_file` + feature framing.
+- **44 tasks are graded by brand-new hidden test files** — the agent can never see
+  them; 34 gold-file paths are under fastapi's `docs_src/` → prompt points there.
+- Graph/embedding data exists for **127 base commits covering all four repos**, so the
+  code-intelligence tools will actually be live on (almost) every task.
+- The starter kit's `eval_config.yaml` (optional per-task budgets) sets 1 min/10 calls —
+  a deliberately weak reference. **We omit the file** and inherit scorer defaults
+  (60 min, 500 turns); whether a participant config can raise limits is a local
+  experiment, not a submission risk worth taking.
+- Starter baseline = 31B QAT + dummy LoRAs + 2 sub-agent levels; our E4B entry competes
+  for the Small Model Bonus against it.
+
+## Local eval on the lab PC
+
+The harness itself ships separately from the task data: Kaggle dataset
+`gemma-4-developer-agent-wheelhouse` (`swegemma`, `adk-submission`, `adk-eval-core`,
+`google-adk` wheels). Once installed into the lab venv:
+
+```powershell
+# shell 1 — serve E4B via llama.cpp (vLLM does not run on Windows)
+D:\llama\bin\llama-server.exe -m D:\models\gemma-4-E4B-it-Q4_0.gguf --n-gpu-layers 99 -c 32768 --port 8000 --jinja
+# shell 2 — evaluate (no Docker on the lab PC -> subprocess sandbox)
+swegemma eval --tasks D:\kaggle-data\tasks.jsonl --snapshots-dir D:\kaggle-data\snapshots `
+  --submission-dir agent --results-dir results\dev_run01 --sandbox subprocess `
+  --models-yaml models.local.yaml --concurrency 1
+```
+
+`models.local.yaml` (repo root) maps `gemma-4-e4b-it` to the local server — an
+officially supported flag, not a hack. Local scores are a *proxy* (Q4 GGUF + llama.cpp
+parsers vs the scorer's bf16 vLLM): use them to rank variants, not to predict the
+leaderboard number.
+
 ## Build & submit
 
 ```bash

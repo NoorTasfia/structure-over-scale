@@ -1,0 +1,9 @@
+# Local model mapping for `swegemma eval --models-yaml models.local.yaml`.
+# Points the submission's model alias at the lab PC's llama.cpp server instead
+# of the scorer's vLLM (which does not run on Windows). Serve first:
+#   D:\llama\bin\llama-server.exe -m D:\models\gemma-4-E4B-it-Q4_0.gguf --n-gpu-layers 99 -c 32768 --port 8000 --jinja
+models:
+  gemma-4-e4b-it:
+    path: gemma-4-e4b-it
+    api_base: http://127.0.0.1:8000/v1
+    api_key: EMPTY
