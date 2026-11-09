@@ -1,6 +1,6 @@
 # Structure over Scale: When Do Code-Navigation Tools Compensate for Smaller, Quantized Gemma 4 Agents?
 
-*Authors: [FILL NAMES BEFORE UPLOAD]. Code, all 900 trajectories, and analysis: https://github.com/NoorTasfia/structure-over-scale (public as of this submission).*
+*Authors: [FILL NAMES BEFORE UPLOAD]. Code, all 900 trajectories, and analysis: https://github.com/NoorTasfia/structure-over-scale-paper (public as of this submission).*
 
 ## Abstract
 
@@ -87,7 +87,7 @@ Sixty instances per cell gives honest CIs but limited per-cell power; the pooled
 
 ## 8. Reproducibility
 
-All code (agent loop, tools, grid driver, bootstrap analysis, taxonomy, figures), all 900 raw trajectories, and the analysis JSONs are released at https://github.com/NoorTasfia/structure-over-scale. Models are the official ggml-org GGUFs (hashes pinned); tasks are the seed-0 sample of SWE-bench Lite; every run is deterministic (greedy decoding) up to llama.cpp kernel nondeterminism. The entire study reruns on one 12 GB GPU in under a day.
+All code (agent loop, tools, grid driver, bootstrap analysis, taxonomy, figures), all 900 raw trajectories, and the analysis JSONs are released at https://github.com/NoorTasfia/structure-over-scale-paper. Models are the official ggml-org GGUFs (hashes pinned); tasks are the seed-0 sample of SWE-bench Lite; every run is deterministic (greedy decoding) up to llama.cpp kernel nondeterminism. The entire study reruns on one 12 GB GPU in under a day.
 
 ## References
 
