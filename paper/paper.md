@@ -98,7 +98,7 @@ All code (agent loop, tools, grid driver, bootstrap analysis, taxonomy, figures)
 - Jimenez, C., Yang, J., Wettig, A., Yao, S., Pei, K., Press, O., Narasimhan, K. SWE-bench: Can language models resolve real-world GitHub issues? ICLR 2024.
 - Lin, J., Tang, J., Tang, H., Yang, S., et al. AWQ: Activation-aware weight quantization for LLM compression and acceleration. MLSys 2024.
 - Ouyang, S., Yu, W., Ma, K., Xiao, Z., Zhang, Z., Jia, M., Han, J., Zhang, H., Yu, D. RepoGraph: Enhancing AI software engineering with repository-level code graph. ICLR 2025.
-- Xia, C. S., Deng, Y., Dunn, S., Zhang, L. Agentless: Demystifying LLM-based software engineering agents. FSE 2025.
+- Xia, C. S., Deng, Y., Dunn, S., Zhang, L. Agentless: Demystifying LLM-based software engineering agents. arXiv:2407.01489, 2024 (FSE 2025).
 - Yan, F., Mao, H., Ji, C., Zhang, T., Patil, S., Stoica, I., Gonzalez, J. Berkeley Function-Calling Leaderboard (BFCL), 2024.
 - Yang, J., Jimenez, C., Wettig, A., Lieret, K., Yao, S., Narasimhan, K., Press, O. SWE-agent: Agent-computer interfaces enable automated software engineering. NeurIPS 2024.
 
