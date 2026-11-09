@@ -1,6 +1,6 @@
 # Structure over Scale: When Do Code-Navigation Tools Compensate for Smaller, Quantized Gemma 4 Agents?
 
-*Authors: [you + teammate]. Code, trajectories, and analysis: private repo, to be released with this paper.*
+*Authors: [FILL NAMES BEFORE UPLOAD]. Code, all 900 trajectories, and analysis: https://github.com/NoorTasfia/structure-over-scale (public as of this submission).*
 
 ## Abstract
 
@@ -18,11 +18,11 @@ Our design crosses two axes a local deployment actually controls — model size 
 - **RQ2.** Does the gain from structure grow as the model shrinks or quantizes?
 - **RQ3.** Where exactly does capability loss break an agent — navigation, answer quality, or the tool-call protocol itself?
 
-**Contributions.** (1) A 900-episode factorial study (5 models/precisions × 3 toolsets × 60 SWE-bench Lite instances) run end-to-end on one 12 GB GPU in 22 GPU-hours. (2) Evidence that interactive graph tools are a small, uniform win, while *pre-digested* structure (a repo map) trades places with scale: a crutch that helps the weak and trips the strong. (3) A failure taxonomy over all 564 misses separating three regimes — thinking-budget overrun (12B), genuine navigation error (E4B), and protocol degradation (E2B-Q4) — with direct design guidance for offline agents.
+**Contributions.** (1) A 900-episode factorial study (5 models/precisions × 3 toolsets × 60 SWE-bench Lite instances) run end-to-end on one 12 GB GPU in 21.7 GPU-hours. (2) Evidence that interactive graph tools are a small, uniform win, while *pre-digested* structure (a repo map) trades places with scale: a crutch that helps the weak and trips the strong. (3) A failure taxonomy over all 564 misses separating three regimes — thinking-budget overrun (12B), genuine navigation error (E4B), and protocol degradation (E2B-Q4) — with direct design guidance for offline agents.
 
 ## 2. Related work
 
-SWE-bench [Jimenez et al., 2024] and SWE-agent [Yang et al., 2024] established repository-level issue resolution and showed interface design materially changes agent performance; SWE-bench Lite is its standard 300-instance subset. Agentless [Xia et al., 2024] showed a fixed localize-then-repair pipeline rivals full agents, making localization quality a first-class metric. Repository maps are used in production assistants such as Aider, which ranks files by graph centrality and issue relevance; RepoGraph [Ouyang et al., 2025] and similar work attach graph structure to agents and report gains for frontier models. Quantization work mostly reports single-turn benchmark deltas (perplexity, HumanEval); less is known about how low precision degrades *multi-turn agentic* behaviour — protocol adherence, tool-call formatting, knowing when to answer. Gemma 4's thinking mode follows the test-time-reasoning line of work; our results show its interaction with tight reply budgets is a deployment hazard in itself. Our contribution is not a new tool but a controlled crossing of structure with scale and precision, on hardware developers own.
+SWE-bench [Jimenez et al., 2024] and SWE-agent [Yang et al., 2024] established repository-level issue resolution and showed interface design materially changes agent performance; SWE-bench Lite is its standard 300-instance subset. Agentless [Xia et al., 2024] showed a fixed localize-then-repair pipeline rivals full agents, making localization quality a first-class metric. Repository maps are used in production assistants such as Aider, which ranks files by graph centrality and issue relevance; RepoGraph [Ouyang et al., 2025] and similar work attach graph structure to agents and report gains for frontier models. Post-training quantization methods such as GPTQ [Frantar et al., 2023] and AWQ [Lin et al., 2024] are validated on single-turn benchmarks (perplexity, HumanEval); much less is known about how low precision degrades *multi-turn agentic* behaviour — protocol adherence, tool-call formatting, knowing when to answer. Function-calling evaluations such as BFCL [Yan et al., 2024] measure format reliability, but in isolation rather than inside a long agent loop, and rarely across quantization levels of the same model. Gemma 4's thinking mode follows the test-time-reasoning line of work; our results show its interaction with tight reply budgets is a deployment hazard in itself. Our contribution is not a new tool but a controlled crossing of structure with scale and precision, on hardware developers own.
 
 ## 3. Method
 
@@ -43,7 +43,7 @@ SWE-bench [Jimenez et al., 2024] and SWE-agent [Yang et al., 2024] established r
 
 **Models.** Official `ggml-org/gemma-4-*-it-GGUF` builds (SHA-256 verified): E2B at BF16, Q8_0, Q4_0 (the precision axis — E2B is the only size whose BF16 fits in 12 GB), and E2B/E4B/12B at Q4_0 (the size axis). Served by llama.cpp (CUDA) with `--jinja`, which applies Gemma 4's chat template, including its thinking channel: reasoning is split into a separate field and the agent sees only the final content — uniformly across all five configurations.
 
-**Tasks.** 60 SWE-bench Lite instances sampled uniformly (seed 0), localization only; the agent navigates a checkout of the repository at the buggy commit and never edits code.
+**Tasks.** 60 SWE-bench Lite instances sampled uniformly (seed 0), localization only; the agent navigates a checkout of the repository at the buggy commit and never edits code. Gold labels are identical across all 15 cells by construction, and we re-derived them independently from the reference patches for a random 10-instance sample (10/10 exact matches).
 
 **Hardware.** One Windows workstation with an RTX 4070 (12 GB). Every model fits entirely in VRAM. The full 900-episode grid took 21.7 GPU-hours: 38 s per episode for E4B-Q4, 40–61 s for the E2B variants, and 251 s for 12B-Q4 — the largest model costs 6.6× the time of E4B for, as we show, a quarter of the accuracy.
 
@@ -63,13 +63,13 @@ SWE-bench [Jimenez et al., 2024] and SWE-agent [Yang et al., 2024] established r
 
 **RQ2: the gain from structure does not simply grow as scale falls — it depends on *which* structure.** For interactive graph tools the answer is no: the B−A gain is nearly constant across configurations, and every interaction contrast is null (e.g., E2B-Q4 minus E4B: +0.0 points, p = 0.56). But for the repository map the answer is dramatically yes. C *hurts* the strongest model, E4B (−20.0 points [−33.3, −6.7] — the reversal is significant) and *helps* the weakest, E2B-Q4 (+10.0 points [−1.7, +21.7], p = 0.069, its best cell). The difference-in-differences is **+30.0 points [+15.0, +45.0], p < 0.0001** (Figure 1). The map's ranking has gold-file recall of only 0.35, which explains both arms: E4B navigates *better than the map* — anchoring on it displaces its own search, and its near-miss rate (wrong file, right directory) rises from 35% to 53% of failures — while E2B-Q4, which often cannot complete a search at all, gets a free list of plausible files and a format it can copy into a submission (its submit rate rises from 68% to 80%).
 
-**Precision: Q8 is free, Q4 is not.** On E2B, Q8_0 matches BF16 within noise at every toolset (.400 vs .417 on A; .467 vs .483 on B) at half the memory. Q4_0 halves accuracy (.183 vs .417 on A) *and* degrades behaviour: submit rate falls from ~.87 to ~.68, invalid calls rise, and episodes run longer (16.5 vs ~12 turns). Function-level localization (`func_hit5`) is near zero for every E2B variant (≤.03) but reaches .20 on E4B-Q4 — files can be scaffolded; naming the right function still takes capability.
+**Precision: Q8 is free, Q4 is not.** On E2B, Q8_0 matches BF16 within noise at every toolset (.400 vs .417 on A; .467 vs .483 on B) at half the memory. Q4_0 halves accuracy (.183 vs .417 on A) *and* degrades behaviour: submit rate falls from ~.87 to ~.68, episodes run longer (16.5 vs 12.6 mean turns), and graph tools lose their stabilizing effect — invalid calls stay at 2.1 per episode under B, where BF16 drops to 0.4. Function-level localization (`func_hit5`) is near zero for every E2B variant (≤.03) but reaches .20 on E4B-Q4 — files can be scaffolded; naming the right function still takes capability.
 
-**RQ3: three distinct failure regimes (Figure 2).** We classified all 564 misses by terminal state and inspected trajectories per cell.
+**RQ3: three distinct failure regimes (Figure 2).** We classified all 564 misses automatically by terminal state, then manually inspected a stratified sample (4 failures per cell, n=60, seed 0; labels released in `failures.csv`): the manual labels agreed with the automatic category in all 60 cases.
 
 1. **12B-Q4: thinking overruns the reply budget.** 146 of its 149 misses end with *no answer at all* — and in 100% of those, the final reply (including the forced submit) is an empty string: the model's thinking consumed the entire 1,024-token reply inside Gemma 4's thought channel and never emitted content. 26–32% of *all* its turns are empty. Crucially, this is not a navigation failure: in 85% of those failed episodes the gold file had already appeared in an observation. The model finds the bug and cannot stop deliberating long enough to say so. Its leaderboard-style score (.15–.20) therefore measures budget fit, not localization ability.
 2. **E4B-Q4: genuine misses, close by.** E4B always answers (submit rate ~1.0). Its failures are real navigation errors, and 35–53% are near-misses in the gold file's own directory. This is the regime where better tools or better ranking can still help.
-3. **E2B-Q4: protocol decay.** About half of its failures (67 of 138) produce no usable answer, but unlike 12B its final replies are mostly non-empty — they are malformed: fused or garbled tool calls that no reasonable parser can recover. Quantization to 4 bits damages format discipline before it damages reading comprehension, which is also why its (C) map cell — where the format to imitate is in the prompt — is its best.
+3. **E2B-Q4: protocol decay.** About half of its failures (67 of 138) produce no usable answer, but unlike 12B its final replies are mostly non-empty — they are malformed: fused or garbled tool calls that no reasonable parser can recover. Strikingly, in 5 of the 24 hand-inspected Q8/Q4 failures the unparseable submission *names a gold file* — the knowledge survives quantization; the protocol does not. Quantization to 4 bits damages format discipline before it damages reading comprehension, which is also why its (C) map cell — where the format to imitate is in the prompt — is its best. A fourth, smaller pattern spans all E2B precisions: submissions of plausible but nonexistent paths (`models.py`, `src/plotting/axis.py`) — path hallucination rather than navigation error.
 
 ## 6. Discussion
 
@@ -83,11 +83,24 @@ SWE-bench [Jimenez et al., 2024] and SWE-agent [Yang et al., 2024] established r
 
 ## 7. Limitations and conclusion
 
-Sixty instances per cell gives honest CIs but limited per-cell power; the pooled RQ1 gain is significant, the per-cell gains are not, and SWE-bench Lite is Python-only, with possible contamination of model pretraining. We evaluate localization, not end-to-end repair; one agent loop, one prompt family; the repo map is lexical (a stronger, graph-ranked map might not show the E4B reversal); and the 12B finding is about one budget (1,024 tokens) of one thinking model. Within those bounds the answer to our title question is: **structure over scale, yes — but match the structure to the scale.** Graph tools are a cheap, always-positive addition; repository maps should be gated on model capability; Q8 quantization is free and Q4 is expensive in both accuracy and protocol discipline; and a thinking model under a small reply budget can fail at 100% precisely at the answer step while navigating perfectly well.
+Sixty instances per cell gives honest CIs but limited per-cell power; the pooled RQ1 gain is significant, the per-cell gains are not, and SWE-bench Lite is Python-only, with possible contamination of model pretraining. We evaluate localization, not end-to-end repair; one agent loop, one prompt family; the repo map is lexical (a stronger, graph-ranked map might not show the E4B reversal); and the 12B finding is about one budget (1,024 tokens) of one thinking model. Within those bounds the answer to our title question is: **structure over scale, yes — but match the structure to the scale.** Graph tools are a cheap, always-positive addition; repository maps should be gated on model capability; Q8 quantization is free and Q4 is expensive in both accuracy and protocol discipline; and a thinking model under a small reply budget can fail at 100% precisely at the answer step — usually after it has already surfaced the right file.
 
 ## 8. Reproducibility
 
-All code (agent loop, tools, grid driver, bootstrap analysis, taxonomy, figures), all 900 raw trajectories, and the analysis JSONs are released with this paper. Models are the official ggml-org GGUFs (hashes pinned); tasks are the seed-0 sample of SWE-bench Lite; every run is deterministic (greedy decoding) up to llama.cpp kernel nondeterminism. The entire study reruns on one 12 GB GPU in under a day.
+All code (agent loop, tools, grid driver, bootstrap analysis, taxonomy, figures), all 900 raw trajectories, and the analysis JSONs are released at https://github.com/NoorTasfia/structure-over-scale. Models are the official ggml-org GGUFs (hashes pinned); tasks are the seed-0 sample of SWE-bench Lite; every run is deterministic (greedy decoding) up to llama.cpp kernel nondeterminism. The entire study reruns on one 12 GB GPU in under a day.
+
+## References
+
+- Frantar, E., Ashkboos, S., Hoefler, T., Alistarh, D. GPTQ: Accurate post-training quantization for generative pre-trained transformers. ICLR 2023.
+- Gauthier, P. Aider: repository maps for LLM coding agents. https://aider.chat/docs/repomap.html, 2024.
+- Gemma Team, Google DeepMind. Gemma 4 model report and model card, 2026.
+- Gerganov, G. et al. llama.cpp: LLM inference in C/C++. https://github.com/ggml-org/llama.cpp.
+- Jimenez, C., Yang, J., Wettig, A., Yao, S., Pei, K., Press, O., Narasimhan, K. SWE-bench: Can language models resolve real-world GitHub issues? ICLR 2024.
+- Lin, J., Tang, J., Tang, H., Yang, S., et al. AWQ: Activation-aware weight quantization for LLM compression and acceleration. MLSys 2024.
+- Ouyang, S., Yu, W., Ma, K., Xiao, Z., Zhang, Z., Jia, M., Han, J., Zhang, H., Yu, D. RepoGraph: Enhancing AI software engineering with repository-level code graph. ICLR 2025.
+- Xia, C. S., Deng, Y., Dunn, S., Zhang, L. Agentless: Demystifying LLM-based software engineering agents. FSE 2025.
+- Yan, F., Mao, H., Ji, C., Zhang, T., Patil, S., Stoica, I., Gonzalez, J. Berkeley Function-Calling Leaderboard (BFCL), 2024.
+- Yang, J., Jimenez, C., Wettig, A., Lieret, K., Yao, S., Narasimhan, K., Press, O. SWE-agent: Agent-computer interfaces enable automated software engineering. NeurIPS 2024.
 
 ---
 
