@@ -1,0 +1,20 @@
+# code_analyzer AgentTool (v4): a read-only scout that does the heavy code
+# reading in its OWN context window and returns a compact briefing, keeping
+# the main agent's context small (the paper's toolset-B evidence; dev_run02/03
+# showed every resolve took <=13 tool calls while context deaths took 20-45).
+name: code_analyzer
+model: gemma-4-e4b-it
+description: >-
+  Code-reading scout. Call it once with the full issue text (verbatim) plus any
+  question you need answered. It searches and reads the repository for you and
+  returns a briefing: the file/function to change with line numbers, the exact
+  current code at that spot (verbatim, usable as an edit anchor), how the code
+  is reached, and a minimal fix sketch. Read-only; it never edits.
+instruction: !include ../prompts/code_analyzer.md
+tools:
+  - run_command
+  - read_file
+  - get_code_neighbors
+  - search_similar_code
+  - get_code_subgraph
+generate_content_config: !include ../configs/sampling.yaml
