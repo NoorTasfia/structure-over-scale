@@ -3,3 +3,7 @@ __pycache__/
 cache/
 runs/
 *.gguf
+training/adapters/
+training/eval_agents/*/adapters/
+*.safetensors
+*.gguf
