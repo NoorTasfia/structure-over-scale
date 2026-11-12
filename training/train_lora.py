@@ -98,6 +98,57 @@ def build_example(tok, ex, max_len):
     return {"input_ids": ids, "labels": labels, "n_train": n_train}, None
 
 
+def chunked_loss(model, d, chunk=512):
+    """Mean next-token CE over target positions, projecting to the vocab in checkpointed chunks.
+
+    The 262k-entry vocabulary makes full logits the memory peak: ~3k target positions
+    in float32 plus soft-capping copies exceed 12 GB. The body runs once; each chunk of
+    hidden states is projected, soft-capped and scored inside torch.utils.checkpoint so
+    its logits are recomputed during backward rather than kept.
+    """
+    inner = model.base_model.model            # Gemma4ForConditionalGeneration
+    cap = getattr(inner.config.get_text_config(), "final_logit_softcapping", None)
+    ids = torch.tensor([d["input_ids"]], device="cuda")
+    lab = torch.tensor(d["labels"], device="cuda")
+    pos = torch.nonzero(lab[1:] != -100).squeeze(1)
+    hidden = inner.model(input_ids=ids).last_hidden_state[0]
+    hs, tgt = hidden[pos], lab[pos + 1]
+
+    def piece(x, y):
+        logits = inner.lm_head(x).float()
+        if cap:
+            logits = torch.tanh(logits / cap) * cap
+        return torch.nn.functional.cross_entropy(logits, y, reduction="sum")
+
+    total = sum(torch.utils.checkpoint.checkpoint(piece, hs[i:i + chunk], tgt[i:i + chunk],
+                                                  use_reentrant=False)
+                for i in range(0, len(pos), chunk))
+    return total / len(pos)
+
+
+def offload_big_embeddings(model, min_params=1_000_000_000):
+    """Move frozen, untied embedding tables over min_params to CPU; look rows up there.
+
+    Gemma 4 E4B's per-layer embedding table is ~2.8B params (~5.6 GB in bf16) and
+    is only ever indexed, so keeping it in CPU RAM frees about half of a 12 GB card.
+    The input embedding is skipped because it is tied to the output head.
+    """
+    tied = model.get_input_embeddings()
+    for name, mod in model.named_modules():
+        if not isinstance(mod, torch.nn.Embedding) or mod is tied:
+            continue
+        if mod.weight.numel() < min_params:
+            continue
+        mod.to("cpu")
+        mod.weight.requires_grad_(False)
+        mod.register_forward_pre_hook(lambda m, args: tuple(
+            a.to("cpu") if torch.is_tensor(a) else a for a in args))
+        mod.register_forward_hook(lambda m, args, out: out.to("cuda"))
+        print(f"offloaded {name} ({mod.weight.numel()/1e9:.2f}B params) to CPU", flush=True)
+    torch.cuda.empty_cache()
+    print(f"GPU mem after offload: {torch.cuda.memory_allocated()/2**30:.2f} GiB", flush=True)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--data", required=True)
@@ -109,6 +160,7 @@ def main():
     ap.add_argument("--rank", type=int, default=16)
     ap.add_argument("--grad-accum", type=int, default=8)
     ap.add_argument("--dry-run", action="store_true")
+    ap.add_argument("--probe", action="store_true", help="one fwd/bwd on the longest example, report peak memory")
     args = ap.parse_args()
 
     from transformers import AutoTokenizer
@@ -135,15 +187,24 @@ def main():
             print(tok.decode(tgt[:300]))
         return
 
-    from peft import LoraConfig, get_peft_model, prepare_model_for_kbit_training
+    from peft import LoraConfig, get_peft_model
     from transformers import AutoModelForCausalLM, BitsAndBytesConfig
 
     bnb = BitsAndBytesConfig(load_in_4bit=True, bnb_4bit_quant_type="nf4",
                              bnb_4bit_compute_dtype=torch.bfloat16, bnb_4bit_use_double_quant=True)
     model = AutoModelForCausalLM.from_pretrained(args.model, quantization_config=bnb,
                                                  dtype=torch.bfloat16, device_map={"": 0},
-                                                 attn_implementation="sdpa")
-    model = prepare_model_for_kbit_training(model, use_gradient_checkpointing=True)
+                                                 # SDPA for text (eager would build full LxL score
+                                                 # matrices); the audio tower only supports eager.
+                                                 attn_implementation={"text_config": "sdpa",
+                                                                      "vision_config": "sdpa",
+                                                                      "audio_config": "eager"})
+    print("text attention:", model.config.text_config._attn_implementation, flush=True)
+    offload_big_embeddings(model)
+    # Not prepare_model_for_kbit_training: it upcasts every non-quantized weight to
+    # fp32, and E4B's ~2.8B-param per-layer embedding tables alone would then fill the GPU.
+    model.gradient_checkpointing_enable(gradient_checkpointing_kwargs={"use_reentrant": False})
+    model.enable_input_require_grads()
     model.config.use_cache = False
     lcfg = LoraConfig(r=args.rank, lora_alpha=2 * args.rank, lora_dropout=0.05,
                       target_modules=TARGET_REGEX, bias="none", task_type="CAUSAL_LM")
@@ -158,6 +219,14 @@ def main():
         0.5 * (1 + math.cos(math.pi * min(1.0, s / max(1, total_steps)))))
 
     model.train()
+    torch.cuda.reset_peak_memory_stats()  # exclude the transient peak of 4-bit loading
+    if args.probe:
+        d = max(data, key=lambda x: len(x["input_ids"]))
+        loss = chunked_loss(model, d)
+        loss.backward()
+        print(f"PROBE len={len(d['input_ids'])} loss={loss.item():.4f} "
+              f"peak={torch.cuda.max_memory_allocated()/2**30:.2f}GiB", flush=True)
+        return
     rng = random.Random(0)
     n_micro = int(len(data) * args.epochs)
     order = []
@@ -169,11 +238,9 @@ def main():
     step, running = 0, 0.0
     for i, idx in enumerate(order):
         d = data[idx]
-        ids = torch.tensor([d["input_ids"]], device="cuda")
-        labels = torch.tensor([d["labels"]], device="cuda")
-        out = model(input_ids=ids, labels=labels)
-        (out.loss / args.grad_accum).backward()
-        running += out.loss.item()
+        loss = chunked_loss(model, d)
+        (loss / args.grad_accum).backward()
+        running += loss.item()
         if (i + 1) % args.grad_accum == 0 or i + 1 == len(order):
             torch.nn.utils.clip_grad_norm_(params, 1.0)
             opt.step(); sched.step(); opt.zero_grad(set_to_none=True)
