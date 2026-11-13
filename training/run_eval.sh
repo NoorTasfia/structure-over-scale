@@ -5,6 +5,7 @@ export PYTHONIOENCODING=utf-8
 AGENT=/mnt/d/structure-over-scale/$1
 NAME=$2
 GW=$(ip route show default | awk '{print $3}')
+export MODEL_PROXY_URL=http://$GW:8000/v1   # adapter clients use this, not models.yaml
 sed "s/127\.0\.0\.1/$GW/g" /mnt/d/structure-over-scale/models.local.yaml > /tmp/models.wsl.yaml
 ln -sfn /mnt/d/kaggle-data/wheels /tmp/wheelhouse
 cd /mnt/d/structure-over-scale
