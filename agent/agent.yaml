@@ -4,7 +4,7 @@
 # tools on (toolset-B win), thinking capped so a tool call always fits in the
 # reply (the 12B failure mode).
 name: structure_over_scale
-model: gemma-4-e4b-it
+model: gemma-4-e4b-it-qat-w4a16-ct
 description: >-
   Minimal-edit Python bug fixer: localize with search and code-graph tools,
   reproduce in /tmp, make the smallest correct edit, verify, submit.
