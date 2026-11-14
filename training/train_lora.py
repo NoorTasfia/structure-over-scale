@@ -80,8 +80,26 @@ def target_spans(full):
     return [(a, b) for a, b in spans if b > a]
 
 
+def strip_intermediate_text(messages):
+    """Drop commentary from assistant turns that make tool calls (keep the final summary).
+
+    Gemma 4's template renders an assistant turn's text AFTER its tool response, and
+    when history ends on such text it closes the turn with <turn|>. Training on
+    trajectories that contain this text taught the adapter to end its turn after
+    every tool result (v5 regression: <eos> straight after the first response).
+    Without the text, every inference prompt is an exact prefix of the training
+    rendering, so one whole-trajectory example equals per-step training.
+    """
+    out = []
+    for m in messages:
+        if m["role"] == "assistant" and m.get("tool_calls"):
+            m = {**m, "content": ""}
+        out.append(m)
+    return out
+
+
 def build_example(tok, ex, max_len):
-    msgs, tools = ex["messages"], ex["tools"]
+    msgs, tools = strip_intermediate_text(ex["messages"]), ex["tools"]
     full = render(tok, msgs, tools)
     spans = target_spans(full)
     enc = tok(full, add_special_tokens=False, return_offsets_mapping=True)
