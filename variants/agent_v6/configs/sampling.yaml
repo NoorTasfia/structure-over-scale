@@ -1,0 +1,11 @@
+# Generation parameters (adk-submission GenerateContentConfig subset).
+# thinking_budget << max_output_tokens: our study's 12B model lost ~80% of its
+# episodes because deliberation consumed the whole reply before the tool call
+# was emitted. Keep thinking short and the call always fits.
+temperature: 0.0
+top_p: 1.0
+seed: 0
+max_output_tokens: 8192
+thinking_config:
+  thinking_budget: 2048
+  include_thoughts: false
