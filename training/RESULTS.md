@@ -8,7 +8,8 @@ trajectories were in the SFT set; "held-out" = the other 108.
 |---|---|---|---|---|---|---|---|
 | v3 (thinking on) | base, Q4_0 | 13 | 13 | 0 | 23 | 14 | 4.5 h |
 | v3, thinking off | base, Q4_0 | 11 | 11 | 0 | 23 | 20 | 2.9 h |
-| v3, thinking off | base, Q8_0 | **14** | 12 | 2 | 12 | 16 | 2.9 h |
+| v3, thinking off | base, Q8_0 | 14 | 12 | 2 | 12 | 16 | 2.9 h |
+| v3 shipped (thinking on) | Kaggle W4A16 QAT, dequantized, Q8_0 | **15** | | | 19 | 15 | 5.0 h |
 | v5.1 adapter | merged, Q8_0 | 10 | 9 | 1* | 93 | 48 | 10.8 h |
 | v5.2 adapter | merged, Q8_0 | 10 | 7 | 3** | 65 | 21 | 5.5 h |
 
