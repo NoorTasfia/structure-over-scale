@@ -33,6 +33,8 @@ def main() -> int:
     p.add_argument('--models-yaml', type=Path, required=True)
     p.add_argument('--task-ids', nargs='+', default=None)
     p.add_argument('--no-compaction', action='store_true')
+    p.add_argument('--time-override', type=float, default=None,
+                   help='per-task minutes, replacing eval_config.yaml (for slow local servers)')
     a = p.parse_args()
 
     # Budgets exactly as inference.py: defaults overridden by the submission's eval_config.yaml.
@@ -40,6 +42,8 @@ def main() -> int:
     cfg_path = a.submission_dir / 'eval_config.yaml'
     if cfg_path.exists():
         budget.update((yaml.safe_load(cfg_path.read_text()) or {}).get('evaluation', {}) or {})
+    if a.time_override is not None:
+        budget['max_time_minutes'] = a.time_override
     print('budget:', budget, '| compaction:', not a.no_compaction, flush=True)
 
     _suppress_warnings()
