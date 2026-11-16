@@ -34,5 +34,6 @@ echo "$(date -u) $NAME: $(echo $REMAINING | wc -w) tasks -> $PART (agent $AGENT)
 /opt/swe/bin/python /mnt/d/structure-over-scale/training/kaggle_eval.py \
   --submission-dir "$AGENT" --results-dir "$PART" --models-yaml /tmp/models.wsl.yaml \
   ${TIME_OVERRIDE:+--time-override $TIME_OVERRIDE} \
+  ${NO_COMPACTION:+--no-compaction} \
   --task-ids $REMAINING >> $LOG 2>&1
 echo "$(date -u) part finished, exit: $?" >> $LOG
