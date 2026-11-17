@@ -47,3 +47,22 @@ Do not ship an adapter from this recipe. The shipped agent stays the v3 prompt; 
 leaderboard lever is the base model (31B variant in `variants/agent_31b`). If adapters are
 revisited: add error-recovery trajectories, keep thinking on at inference, cap tasks at
 5 minutes, and collect far more than 42 trajectories.
+
+## Kaggle-faithful runs (Nov 16–17)
+
+`training/run_kaggle_eval.sh`: Kaggle's history compaction (threshold 14,336 tokens) and the
+submission's 5-minute cap, served from the Kaggle W4A16 weights (dequantized, Q8_0).
+
+| Agent | Thinking | Resolved | Errors | Library modules overwritten by write_file | Kaggle public |
+|---|---|---|---|---|---|
+| v3 thinking-off zip | off | 7 | | 73 tasks (49 truncated patches) | 0.03 |
+| no-write_file (`variants/agent_e4b_nowf`) | off | **13** | 6 | 0 | pending |
+| no-write_file (`variants/agent_e4b_nowf_think`) | on (2048) | **15** | 26 | 0 | |
+
+- Compaction is not the cause of the Kaggle gap: the 14 tasks the thinking-off agent solved
+  locally give 7/14 with compaction on and 7/14 with it off; the plain runner also gives 7/14
+  (a different 7). The drop is run-to-run noise plus the earlier baseline's different weights.
+- The dominant failure was write_file: after edit_file mismatches the agent wrote the snippet
+  over the whole module (e.g. fastapi/applications.py, 4,600 lines -> 3), and the prompt's
+  fallback ("rewrite it whole with write_file") encouraged it. 72% of edit_file calls failed
+  with "old_string not found" in the thinking-off run.
