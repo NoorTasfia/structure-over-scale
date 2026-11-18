@@ -1,0 +1,21 @@
+# Root agent for the Gemma 4 Developer Agent competition (main track).
+# Schema: adk-submission declarative LlmAgent (see HARNESS_README §2.3).
+# E4B thinking-off, NO write_file, py_compile gate after edits and before submit (12/22 test crashes were syntax errors). NO write_file: on the Kaggle weights the agent overwrote whole library modules with a snippet via write_file in 73/129 dev tasks (3 solved). New files go through run_command heredocs. Design is set by the paper's results: E4B base (Small Model Bonus), graph
+# tools on (toolset-B win), thinking capped so a tool call always fits in the
+# reply (the 12B failure mode).
+name: structure_over_scale
+model: gemma-4-e4b-it-qat-w4a16-ct
+description: >-
+  Minimal-edit Python bug fixer: localize with search and code-graph tools,
+  reproduce in /tmp, make the smallest correct edit, verify, submit.
+instruction: !include prompts/system.md
+tools:
+  - run_command
+  - read_file
+  - edit_file
+  - get_status
+  - submit_patch
+  - get_code_neighbors
+  - search_similar_code
+  - get_code_subgraph
+generate_content_config: !include configs/sampling.yaml

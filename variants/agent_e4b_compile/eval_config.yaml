@@ -1,0 +1,6 @@
+# Per-task budgets read by the Kaggle scorer (scripts/inference.py, load_submission_eval_config).
+# The ~120 hidden tasks run sequentially under a 12-hour limit, and exceeding it errors the
+# whole submission; 5 minutes per task keeps the worst case under 10 hours (sandbox setup
+# is not counted against this budget). Locally, v3 took a median 87 s per task, p90 262 s.
+evaluation:
+  max_time_minutes: 5
