@@ -56,7 +56,7 @@ submission's 5-minute cap, served from the Kaggle W4A16 weights (dequantized, Q8
 | Agent | Thinking | Resolved | Errors | Library modules overwritten by write_file | Kaggle public |
 |---|---|---|---|---|---|
 | v3 thinking-off zip | off | 7 | | 73 tasks (49 truncated patches) | 0.03 |
-| no-write_file (`variants/agent_e4b_nowf`) | off | **13** | 6 | 0 | pending |
+| no-write_file (`variants/agent_e4b_nowf`) | off | **13** (repeat: 15 of first 111) | 6 | 0 | 0.05 |
 | no-write_file (`variants/agent_e4b_nowf_think`) | on (2048) | **15** | 26 | 0 | |
 | no-write_file + line-number edit fallback (`variants/agent_e4b_lines`) | off | 8 | 6 | 3 truncated (Python heredoc) | not submitted |
 
