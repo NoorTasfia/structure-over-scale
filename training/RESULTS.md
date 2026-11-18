@@ -59,6 +59,7 @@ submission's 5-minute cap, served from the Kaggle W4A16 weights (dequantized, Q8
 | no-write_file (`variants/agent_e4b_nowf`) | off | **13** (repeat: 16) | 6 | 0 | 0.05 |
 | no-write_file (`variants/agent_e4b_nowf_think`) | on (2048) | **15** | 26 | 0 | |
 | no-write_file + line-number edit fallback (`variants/agent_e4b_lines`) | off | 8 | 6 | 3 truncated (Python heredoc) | not submitted |
+| no-write_file + py_compile check (`variants/agent_e4b_compile`) | off | **17** | 3 | 0 | |
 
 - Compaction is not the cause of the Kaggle gap: the 14 tasks the thinking-off agent solved
   locally give 7/14 with compaction on and 7/14 with it off; the plain runner also gives 7/14
@@ -67,3 +68,8 @@ submission's 5-minute cap, served from the Kaggle W4A16 weights (dequantized, Q8
   over the whole module (e.g. fastapi/applications.py, 4,600 lines -> 3), and the prompt's
   fallback ("rewrite it whole with write_file") encouraged it. 72% of edit_file calls failed
   with "old_string not found" in the thinking-off run.
+- Failure mix of the no-write_file runs: ~80 wrong fixes (tests run and fail), 14–22 test-collection
+  crashes (about half SyntaxError/IndentationError from the agent's own edits), 4–8 empty patches.
+  The py_compile prompt rule was followed in only 41/125 edited tasks and the final gate never;
+  the scorer's CallbackRegistry is empty, so the check cannot be enforced by a hook.
+- Same-config noise: no-write_file thinking-off scored 13 and 16 on two identical runs.
