@@ -60,6 +60,7 @@ submission's 5-minute cap, served from the Kaggle W4A16 weights (dequantized, Q8
 | no-write_file (`variants/agent_e4b_nowf_think`) | on (2048) | **15** | 26 | 0 | **0.08** |
 | no-write_file + line-number edit fallback (`variants/agent_e4b_lines`) | off | 8 | 6 | 3 truncated (Python heredoc) | not submitted |
 | no-write_file + py_compile check (`variants/agent_e4b_compile`) | off | **17** | 3 | 0 | |
+| no-write_file + py_compile check (`variants/agent_e4b_compile_think`) | on (2048) | 15 | | 0 | |
 
 - Compaction is not the cause of the Kaggle gap: the 14 tasks the thinking-off agent solved
   locally give 7/14 with compaction on and 7/14 with it off; the plain runner also gives 7/14
