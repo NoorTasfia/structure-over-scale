@@ -57,7 +57,7 @@ submission's 5-minute cap, served from the Kaggle W4A16 weights (dequantized, Q8
 |---|---|---|---|---|---|
 | v3 thinking-off zip | off | 7 | | 73 tasks (49 truncated patches) | 0.03 |
 | no-write_file (`variants/agent_e4b_nowf`) | off | **13** (repeat: 16) | 6 | 0 | 0.05 |
-| no-write_file (`variants/agent_e4b_nowf_think`) | on (2048) | **15** | 26 | 0 | |
+| no-write_file (`variants/agent_e4b_nowf_think`) | on (2048) | **15** | 26 | 0 | **0.08** |
 | no-write_file + line-number edit fallback (`variants/agent_e4b_lines`) | off | 8 | 6 | 3 truncated (Python heredoc) | not submitted |
 | no-write_file + py_compile check (`variants/agent_e4b_compile`) | off | **17** | 3 | 0 | |
 
