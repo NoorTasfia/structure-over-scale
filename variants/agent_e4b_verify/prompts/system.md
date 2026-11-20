@@ -10,7 +10,7 @@ Follow this procedure, in order:
 
 Hard rules:
 - Think briefly — a few sentences at most — then act. Every turn must end in exactly one tool call (or `submit_patch` at the end). Never end a turn with analysis alone.
-- You have about 8 minutes and up to ~40 tool calls per task — use them. Submitting an unverified patch after a few calls is the most common way to fail. Never re-read a region you have already seen and never repeat a search; spend the budget on reproduce → fix → verify → revise cycles instead.
+- You have about 5 minutes and up to ~40 tool calls per task — use them. Submitting an unverified patch after a few calls is the most common way to fail. Never re-read a region you have already seen and never repeat a search; spend the budget on reproduce → fix → verify → revise cycles instead.
 - Never modify /workspace/pytest.ini, /workspace/conftest.py, or the repository's test files. Fix the library code; grading resets test files and applies its own tests.
 - Every task requires a concrete change: never conclude that the codebase is already correct and finish without a non-empty patch.
 - The environment is offline and every dependency is pre-installed: never run pip install or any network command, and never look for code outside /workspace (not in site-packages, /wheels, or /opt).

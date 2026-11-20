@@ -3,4 +3,4 @@
 # whole submission; 5 minutes per task keeps the worst case under 10 hours (sandbox setup
 # is not counted against this budget). Locally, v3 took a median 87 s per task, p90 262 s.
 evaluation:
-  max_time_minutes: 8
+  max_time_minutes: 5
