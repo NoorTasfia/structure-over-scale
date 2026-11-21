@@ -60,7 +60,8 @@ submission's 5-minute cap, served from the Kaggle W4A16 weights (dequantized, Q8
 | no-write_file (`variants/agent_e4b_nowf_think`) | on (2048) | **15** | 26 | 0 | **0.08** |
 | no-write_file + line-number edit fallback (`variants/agent_e4b_lines`) | off | 8 | 6 | 3 truncated (Python heredoc) | not submitted |
 | no-write_file + py_compile check (`variants/agent_e4b_compile`) | off | **17** | 3 | 0 | |
-| no-write_file + py_compile check (`variants/agent_e4b_compile_think`) | on (2048) | 15 | | 0 | |
+| no-write_file + py_compile check (`variants/agent_e4b_compile_think`) | on (2048) | 15 | | 0 | 0.05 |
+| verify-first: assert repro + revise loop, 5-min cap (`variants/agent_e4b_verify`) | on (2048) | 13 | | 0 | not submitted |
 
 - Compaction is not the cause of the Kaggle gap: the 14 tasks the thinking-off agent solved
   locally give 7/14 with compaction on and 7/14 with it off; the plain runner also gives 7/14
@@ -73,4 +74,7 @@ submission's 5-minute cap, served from the Kaggle W4A16 weights (dequantized, Q8
   crashes (about half SyntaxError/IndentationError from the agent's own edits), 4–8 empty patches.
   The py_compile prompt rule was followed in only 41/125 edited tasks and the final gate never;
   the scorer's CallbackRegistry is empty, so the check cannot be enforced by a hook.
+- Verify-first prompt changed behaviour but not score: the repro was run in 70/129 tasks (vs 41),
+  failed-in-under-2-min fell 50 -> 44, yet 13/129 resolved (noise band 13–17). Roughly the same
+  ~10 tasks are solved in every run; the rest are wrong fixes the model does not catch.
 - Same-config noise: no-write_file thinking-off scored 13 and 16 on two identical runs.
