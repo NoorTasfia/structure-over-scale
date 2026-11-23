@@ -1,0 +1,7 @@
+# Public 0.22 budget (240 s/command, 40 calls, 80 turns) with 7 instead of 8 minutes:
+# ~120 hidden tasks run sequentially under a 12-hour limit that errors the whole submission.
+evaluation:
+  timeout_seconds: 240
+  max_tool_calls: 40
+  max_time_minutes: 7
+  max_turns: 80

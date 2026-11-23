@@ -1,0 +1,16 @@
+# E4B on the public 0.22 configuration (flexonafft "Budget-Aware Short-Prompt" combo:
+# temp 0.2 / thinking 4096 / 40 calls / pinned issue / fast exit), adapted for E4B:
+# - no write_file: on E4B it overwrote whole library modules in 73/129 dev tasks;
+#   new files go through run_command heredocs.
+# - graph tools removed from the tool list (the public prompt forbids them anyway:
+#   they need exact fully-qualified ids and return nothing on the scorer).
+name: swe_agent
+model: gemma-4-e4b-it-qat-w4a16-ct
+instruction: !include prompts/system.md
+tools:
+  - run_command
+  - read_file
+  - edit_file
+  - get_status
+  - submit_patch
+generate_content_config: !include configs/sampling.yaml
