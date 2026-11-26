@@ -60,6 +60,8 @@ submission's 5-minute cap, served from the Kaggle W4A16 weights (dequantized, Q8
 | no-write_file (`variants/agent_e4b_nowf_think`) | on (2048) | **15** | 26 | 0 | **0.08** |
 | no-write_file + line-number edit fallback (`variants/agent_e4b_lines`) | off | 8 | 6 | 3 truncated (Python heredoc) | not submitted |
 | no-write_file + py_compile check (`variants/agent_e4b_compile`) | off | **17** | 3 | 0 | |
+| safe-edit skill script replaces edit_file (`variants/agent_e4b_skill`) | on (2048) | 12 | | 0 | not submitted (~1,100 malformed skill calls) |
+| public 0.22 config on E4B, no write_file (`variants/agent_e4b_pub`) | on (4096) | smoke 6/10 | | 0 | 0.05 |
 | 31B port of nowf_think, 5-min cap (`variants/agent_31b_nowf`) | on (2048) | not run (31B does not fit the lab GPU) | | | **0.10** (old 31B: 0.06) |
 | no-write_file + py_compile check (`variants/agent_e4b_compile_think`) | on (2048) | 15 | | 0 | 0.05 |
 | verify-first: assert repro + revise loop, 5-min cap (`variants/agent_e4b_verify`) | on (2048) | 13 | | 0 | not submitted |
