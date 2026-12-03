@@ -81,3 +81,26 @@ submission's 5-minute cap, served from the Kaggle W4A16 weights (dequantized, Q8
   failed-in-under-2-min fell 50 -> 44, yet 13/129 resolved (noise band 13–17). Roughly the same
   ~10 tasks are solved in every run; the rest are wrong fixes the model does not catch.
 - Same-config noise: no-write_file thinking-off scored 13 and 16 on two identical runs.
+
+## Final results (competition closed Dec 2, 2026)
+
+Last-day entries were built as zips in `Downloads/research/gamma 4/`; they were not run locally
+(the lab PC was offline and 31B does not fit its GPU).
+
+| Entry | Model | Public | Private | Final? |
+|---|---|---|---|---|
+| public notebook, unchanged (flexonafft "Budget-Aware Short-Prompt" v37: thinking 1024, 28 calls, 10 min, write_file on) | 31B | 0.13 (notebook listed at 0.22) | **0.15** | yes |
+| no-write_file + thinking 2048 (`variants/agent_e4b_nowf_think`) | E4B | 0.08, resubmitted 0.03 | **0.05** | yes (small-model bonus) |
+| short-prompt port to E4B (thinking 1024, 7 min, no write_file, pinned issue, assert-once edit fallback) | E4B | built, not confirmed submitted | | |
+| the same short prompt with the same fixes (`submission_31b_improved`) | 31B | not submitted | | |
+
+Lessons:
+- E4B's ceiling was the model, not the prompt: eight E4B submissions scored 0.03–0.08 (mean about 0.05),
+  and the private score (0.05) matched that mean. The same style of agent on 31B scored 0.15 privately.
+- One leaderboard score is mostly noise. With 58 public tasks one task is 0.017, and identical
+  bundles varied by ±2–3 tasks: our zip scored 0.08 then 0.03, and a public bundle scored
+  0.24 / 0.17 / no-score on three tries (coltondowning, "The 0.24 config is below median").
+  Choose finals by the mean across runs plus local evidence, not by the best single score.
+- Local dev-set scores did not predict Kaggle (17/129 locally gave 0.03 publicly), so tuning against
+  the local bench cost submissions without improving the score.
+- The public 0.22 notebook scored 0.13 on our draw; a listed public score is also a single run.
